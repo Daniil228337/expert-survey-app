@@ -1,0 +1,48 @@
+[package]
+name = "expert-survey-app"
+version = "0.1.0"
+description = "Экспертные системы оценивания — сбор и анализ экспертных опросов"
+authors = ["Даниил Нежевец"]
+edition = "2021"
+
+[lib]
+name = "expert_survey_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+# Ядро Tauri и плагины (Б8 §5.2)
+tauri = { version = "2", features = [] }
+tauri-plugin-fs = "2"
+tauri-plugin-dialog = "2"
+tauri-plugin-shell = "2"
+
+# Сериализация
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+# Асинхронный рантайм и HTTP-сервер анкет (Этап 2)
+tokio = { version = "1", features = ["full"] }
+axum = "0.8"
+tower-http = { version = "0.6", features = ["cors"] }
+
+# БД: SQLite, пул, миграции (Этап 0–1)
+sqlx = { version = "0.8", features = ["runtime-tokio", "sqlite", "macros", "chrono", "uuid"] }
+
+# Ошибки и идентификаторы
+thiserror = "2"
+uuid = { version = "1", features = ["v4", "serde"] }
+nanoid = "0.4"
+
+# Утилиты сервера анкет (Этап 2)
+local-ip-address = "0.6"
+qrcode = "0.14"
+rust-embed = "8"
+
+# Логирование и даты (Б8 §16)
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+tracing-appender = "0.2"
+chrono = { version = "0.4", features = ["serde"] }

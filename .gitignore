@@ -1,0 +1,30 @@
+# Node
+node_modules/
+dist/
+dist-survey/
+dist-report/
+
+# Rust / Tauri
+src-tauri/target/
+src-tauri/gen/schemas/
+
+# Локальные данные приложения (БД, логи, бэкапы)
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+*.db.backup-*
+*.log
+
+# Окружение
+.env
+.env.local
+
+# IDE
+.vscode/*
+!.vscode/extensions.json
+.idea/
+
+# ОС
+Thumbs.db
+.DS_Store   
