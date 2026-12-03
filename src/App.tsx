@@ -1,6 +1,8 @@
 import { HashRouter, NavLink, Navigate, Outlet, Route, Routes } from "react-router-dom";
 import { Sigma } from "lucide-react";
 import { Toaster } from "@/components/ui/toaster";
+import { SurveyListPage } from "@/features/constructor/pages/SurveyListPage";
+import { WizardPage } from "@/features/constructor/pages/WizardPage";
 import { TestPage } from "@/pages/TestPage";
 import { cn } from "@/lib/utils";
 
@@ -26,9 +28,8 @@ function RootLayout() {
             </span>
           </div>
           <nav className="ml-auto flex items-center gap-1">
-            <NavLink to="/test" className={navLink}>Панель</NavLink>
             <NavLink to="/surveys" className={navLink}>Опросы</NavLink>
-            <NavLink to="/workspace/demo" className={navLink}>Рабочая область</NavLink>
+            <NavLink to="/test" className={navLink}>Панель фундамента</NavLink>
           </nav>
         </div>
       </header>
@@ -54,11 +55,13 @@ export default function App() {
       <HashRouter>
         <Routes>
           <Route element={<RootLayout />}>
-            <Route path="/" element={<Navigate to="/test" replace />} />
+            <Route path="/" element={<Navigate to="/surveys" replace />} />
+            <Route path="/surveys" element={<SurveyListPage />} />
+            <Route path="/surveys/new" element={<WizardPage />} />
+            <Route path="/surveys/:id/edit" element={<WizardPage />} />
             <Route path="/test" element={<TestPage />} />
-            <Route path="/surveys" element={<Placeholder title="Список опросов" />} />
             <Route path="/workspace/:surveyId" element={<Placeholder title="Рабочая область" />} />
-            <Route path="*" element={<Navigate to="/test" replace />} />
+            <Route path="*" element={<Navigate to="/surveys" replace />} />
           </Route>
         </Routes>
       </HashRouter>
