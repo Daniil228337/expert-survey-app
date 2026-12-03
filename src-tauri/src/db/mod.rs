@@ -2,11 +2,12 @@ pub mod pool;
 pub mod repositories;
 
 use crate::error::AppError;
-use crate::state::{AppDirs, AppState};
+use crate::state::AppDirs;
+use sqlx::SqlitePool;
 use std::path::Path;
 
-pub async fn init_db(dirs: &AppDirs) -> Result<AppState, AppError> {
-    // Бэкап ПЕРЕД миграциями (Б8 §8.3)
+/// Бэкап старой БД + пул + применение миграций (Б8 §8.2–8.3).
+pub async fn init_db(dirs: &AppDirs) -> Result<SqlitePool, AppError> {
     if dirs.db_path.exists() {
         backup_db(&dirs.db_path, &dirs.data_dir)?;
     }
@@ -15,10 +16,7 @@ pub async fn init_db(dirs: &AppDirs) -> Result<AppState, AppError> {
     sqlx::migrate!("./migrations").run(&pool).await?;
     tracing::info!(db = %dirs.db_path.display(), "БД готова, миграции применены");
 
-    Ok(AppState {
-        db: pool,
-        dirs: dirs.clone(),
-    })
+    Ok(pool)
 }
 
 fn backup_db(db_path: &Path, data_dir: &Path) -> Result<(), AppError> {

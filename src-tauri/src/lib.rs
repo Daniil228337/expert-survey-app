@@ -23,19 +23,21 @@ pub fn run() {
     let _log_guard = logging::init(&dirs.logs_dir);
     tracing::info!(version = env!("CARGO_PKG_VERSION"), "Запуск приложения");
 
-    // Реестр методик
-    let mut registry = MethodRegistry::new();
-    registry.register(Box::new(FishburneMethod::new()));
-    let registry = Arc::new(registry);
+    // Реестр методик (Б3 §4.4): пока только Фишберн,
+    // остальные добавятся в Этапах 3–4.
+    let registry = {
+        let mut registry = MethodRegistry::new();
+        registry.register(Box::new(FishburneMethod::new()));
+        Arc::new(registry)
+    };
 
     tauri::Builder::default()
         .plugin(tauri_plugin_fs::init())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_shell::init())
         .setup(move |app| {
-            let app_state = tauri::async_runtime::block_on(db::init_db(&dirs))?;
-            app.manage(app_state);
-            app.manage(registry);
+            let db = tauri::async_runtime::block_on(db::init_db(&dirs))?;
+            app.manage(state::AppState { db, dirs, registry });
             tracing::info!("Состояние приложения инициализировано");
             Ok(())
         })
@@ -48,7 +50,11 @@ pub fn run() {
             commands::surveys::get_survey,
             commands::surveys::list_surveys,
             commands::surveys::delete_survey,
-            commands::surveys::duplicate_survey
+            commands::surveys::duplicate_survey,
+            commands::drafts::save_draft,
+            commands::drafts::load_draft,
+            commands::drafts::delete_draft,
+            commands::methods::list_methods
         ])
         .run(tauri::generate_context!())
         .expect("Ошибка запуска приложения");

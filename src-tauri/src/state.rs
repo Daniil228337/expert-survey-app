@@ -1,6 +1,8 @@
 use crate::error::AppError;
+use crate::methods::registry::MethodRegistry;
 use sqlx::SqlitePool;
 use std::path::PathBuf;
+use std::sync::Arc;
 
 #[derive(Clone)]
 pub struct AppDirs {
@@ -9,13 +11,16 @@ pub struct AppDirs {
     pub logs_dir: PathBuf,
 }
 
+/// Состояние приложения (Б8 §6.2).
+/// Поле server появится в Этапе 2.
 pub struct AppState {
     pub db: SqlitePool,
     pub dirs: AppDirs,
+    pub registry: Arc<MethodRegistry>,
 }
 
-/// Папка данных приложения. Берём уникальный путь, чтобы не
-/// пересекаться с другими проектами в %APPDATA% (см. Журнал решений).
+/// Папка данных приложения: %APPDATA%/expert-survey-app
+/// (решение от 2026-12-02, см. Журнал решений).
 pub fn resolve_dirs() -> Result<AppDirs, AppError> {
     let appdata = std::env::var("APPDATA")
         .map_err(|_| AppError::Internal("Не удалось определить переменную APPDATA".into()))?;
