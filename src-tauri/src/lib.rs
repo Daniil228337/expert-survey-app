@@ -1,9 +1,43 @@
+mod commands;
+mod db;
+mod domain;
+mod error;
+mod logging;
+mod state;
+mod validation;
+
+use tauri::Manager;
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    let dirs = state::resolve_dirs().expect("Не удалось определить папку данных");
+    std::fs::create_dir_all(&dirs.data_dir).expect("Не удалось создать папку данных");
+    std::fs::create_dir_all(&dirs.logs_dir).expect("Не удалось создать папку логов");
+
+    let _log_guard = logging::init(&dirs.logs_dir);
+    tracing::info!(version = env!("CARGO_PKG_VERSION"), "Запуск приложения");
+
     tauri::Builder::default()
         .plugin(tauri_plugin_fs::init())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_shell::init())
+        .setup(move |app| {
+            let app_state = tauri::async_runtime::block_on(db::init_db(&dirs))?;
+            app.manage(app_state);
+            tracing::info!("Состояние приложения инициализировано");
+            Ok(())
+        })
+        .invoke_handler(tauri::generate_handler![
+            commands::ping,
+            commands::app_info,
+            commands::db_health,
+            commands::force_error,
+            commands::surveys::save_survey,
+            commands::surveys::get_survey,
+            commands::surveys::list_surveys,
+            commands::surveys::delete_survey,
+            commands::surveys::duplicate_survey
+        ])
         .run(tauri::generate_context!())
-        .expect("ошибка запуска приложения");
+        .expect("Ошибка запуска приложения");
 }
