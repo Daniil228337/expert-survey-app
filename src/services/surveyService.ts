@@ -37,3 +37,6 @@ export const listMethodsCached = (): Promise<MethodDescriptor[]> => {
   methodsCache ??= listMethods();
   return methodsCache;
 };
+
+export const generateOfflineHtml = (surveyId: string) =>
+  call<string | null>("generate_offline_html", { surveyId });

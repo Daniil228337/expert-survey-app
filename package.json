@@ -5,9 +5,10 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "predev": "npm run build:survey",
     "build": "tsc -b && vite build",
-    "build:survey": "vite build --config vite.config.survey.ts",
-    "build:report": "vite build --config vite.config.report.ts",
+    "build:survey": "vite build --config vite.config.survey.ts && node scripts/copy-bundles.mjs",
+    "build:report": "vite build --config vite.config.report.ts && node scripts/copy-bundles.mjs",
     "build:all": "npm run build && npm run build:survey && npm run build:report",
     "preview": "vite preview",
     "tauri": "tauri"

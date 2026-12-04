@@ -45,7 +45,7 @@ function ObjectRow({
       <div className="flex items-start gap-2">
         <button
           type="button"
-          className="mt-2.5 cursor-grab text-muted-foreground hover:text-foreground"
+          className="mt-1.5 cursor-grab touch-none select-none rounded-md p-1 text-muted-foreground hover:text-foreground"
           title="Перетащить"
           {...attributes}
           {...listeners}

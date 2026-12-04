@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
-import { ClipboardList, Copy, Pencil, Plus, Search, Trash2 } from "lucide-react";
+import { ClipboardList, Copy, Pencil, Plus, Search, Trash2, Share2 } from "lucide-react";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -193,6 +193,13 @@ export function SurveyListPage() {
                   </p>
                 </div>
                 <div className="flex items-center gap-1">
+                  <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => navigate(`/surveys/${survey.id}/publish`)}
+                    >
+                      <Share2 size={14} /> Публикация
+                  </Button>
                   <Button
                     variant="outline"
                     size="sm"

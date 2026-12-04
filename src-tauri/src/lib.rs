@@ -6,9 +6,9 @@ mod logging;
 mod methods;
 mod metrics;
 mod pipeline;
+mod publish;
 mod state;
 mod validation;
-
 use methods::fishburne::FishburneMethod;
 use methods::registry::MethodRegistry;
 use std::sync::Arc;
@@ -54,7 +54,8 @@ pub fn run() {
             commands::drafts::save_draft,
             commands::drafts::load_draft,
             commands::drafts::delete_draft,
-            commands::methods::list_methods
+            commands::methods::list_methods,
+            commands::offline::generate_offline_html
         ])
         .run(tauri::generate_context!())
         .expect("Ошибка запуска приложения");

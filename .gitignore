@@ -28,3 +28,6 @@ src-tauri/gen/schemas/
 # ОС
 Thumbs.db
 .DS_Store   
+
+# Собранные бандлы (генерируются npm run build:survey / build:report)
+src-tauri/resources/*.html

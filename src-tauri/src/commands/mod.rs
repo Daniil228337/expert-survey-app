@@ -1,5 +1,6 @@
 pub mod drafts;
 pub mod methods;
+pub mod offline;
 pub mod surveys;
 
 use crate::error::AppError;
