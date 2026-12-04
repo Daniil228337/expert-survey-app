@@ -1,3 +1,4 @@
+mod analysis;
 mod commands;
 mod db;
 mod domain;
@@ -9,6 +10,7 @@ mod pipeline;
 mod publish;
 mod state;
 mod validation;
+
 use methods::fishburne::FishburneMethod;
 use methods::registry::MethodRegistry;
 use std::sync::Arc;
@@ -23,8 +25,7 @@ pub fn run() {
     let _log_guard = logging::init(&dirs.logs_dir);
     tracing::info!(version = env!("CARGO_PKG_VERSION"), "Запуск приложения");
 
-    // Реестр методик (Б3 §4.4): пока только Фишберн,
-    // остальные добавятся в Этапах 3–4.
+    // Реестр методик (Б3 §4.4). Остальные добавятся в Этапах 3–4.
     let registry = {
         let mut registry = MethodRegistry::new();
         registry.register(Box::new(FishburneMethod::new()));
@@ -55,7 +56,12 @@ pub fn run() {
             commands::drafts::load_draft,
             commands::drafts::delete_draft,
             commands::methods::list_methods,
-            commands::offline::generate_offline_html
+            commands::offline::generate_offline_html,
+            commands::import::import_responses,
+            commands::responses::list_responses,
+            commands::responses::get_response,
+            commands::responses::delete_response,
+            commands::analysis::analyze_response
         ])
         .run(tauri::generate_context!())
         .expect("Ошибка запуска приложения");

@@ -6,6 +6,7 @@ import { WizardPage } from "@/features/constructor/pages/WizardPage";
 import { TestPage } from "@/pages/TestPage";
 import { cn } from "@/lib/utils";
 import { PublishPage } from "@/features/collection/pages/PublishPage";
+import { IndividualAnalysisPage } from "@/features/analysis/pages/IndividualAnalysisPage";
 
 const navLink = ({ isActive }: { isActive: boolean }) =>
   cn(
@@ -64,6 +65,7 @@ export default function App() {
             <Route path="/workspace/:surveyId" element={<Placeholder title="Рабочая область" />} />
             <Route path="*" element={<Navigate to="/surveys" replace />} />
             <Route path="/surveys/:id/publish" element={<PublishPage />} />
+            <Route path="/analysis/:responseId" element={<IndividualAnalysisPage />} />
           </Route>
         </Routes>
       </HashRouter>

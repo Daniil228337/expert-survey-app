@@ -84,3 +84,43 @@ export interface MethodDescriptor {
   hasScale: boolean;
   hasHoldout: boolean;
 }
+
+export type ResponseStatus = "valid" | "excluded" | "replaced" | "invalid";
+export type ResponseMode = "server" | "offline";
+export type DuplicatePolicy = "ask" | "replace" | "skip";
+
+export interface ResponseSummary {
+  id: string;
+  expertName: string;
+  mode: ResponseMode;
+  status: ResponseStatus;
+  submittedAt: string;
+  configVersion: number;
+  durationSeconds: number | null;
+}
+
+export interface ImportFileError {
+  file: string;
+  reason: string;
+}
+
+export interface ImportFileWarning {
+  file: string;
+  message: string;
+}
+
+export interface ImportConflict {
+  file: string;
+  expertName: string;
+  existingResponseId: string;
+  existingSubmittedAt: string;
+}
+
+export interface ImportResult {
+  imported: number;
+  replaced: number;
+  skipped: number;
+  errors: ImportFileError[];
+  warnings: ImportFileWarning[];
+  conflicts: ImportConflict[];
+}

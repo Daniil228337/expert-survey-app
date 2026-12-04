@@ -1,76 +1,84 @@
-#![allow(dead_code)]
-use crate::domain::survey::SurveyConfig;
+use crate::db::repositories::{responses, surveys};
+use crate::domain::response::ResponseRecord;
+use crate::domain::survey::Survey;
 use crate::error::AppError;
-use crate::methods::base::{Judgments, MethodResult};
+use crate::methods::base::MethodResult;
 use crate::methods::registry::MethodRegistry;
+use crate::validation::response as response_validation;
 use sqlx::SqlitePool;
 
-/// Полный пайплайн расчёта: валидация → метод → вердикт.
-pub async fn compute_response(
+/// Расчёт с кэшированием (Б3 §12, §17).
+/// Кэш используется только при совпадении версии методики (Б3 §15.2).
+pub async fn get_or_compute(
     pool: &SqlitePool,
     registry: &MethodRegistry,
     response_id: &str,
 ) -> Result<MethodResult, AppError> {
-    // 1. Загрузить ответ
-    let row = sqlx::query("SELECT raw_json, survey_id, config_version FROM responses WHERE id = ?")
-        .bind(response_id)
-        .fetch_optional(pool)
+    let record = responses::get(pool, response_id)
         .await?
-        .ok_or_else(|| AppError::Db(format!("Ответ {} не найден", response_id)))?;
-
-    let raw_json: String = sqlx::Row::try_get(&row, "raw_json")?;
-    let survey_id: String = sqlx::Row::try_get(&row, "survey_id")?;
-    let _config_version: i64 = sqlx::Row::try_get(&row, "config_version")?;
-
-    // 2. Загрузить опрос
-    let survey_row = sqlx::query("SELECT * FROM surveys WHERE id = ?")
-        .bind(&survey_id)
-        .fetch_optional(pool)
+        .ok_or_else(|| AppError::Db(format!("Ответ {response_id} не найден")))?;
+    let survey = surveys::get(pool, &record.survey_id)
         .await?
-        .ok_or_else(|| AppError::SurveyNotFound(survey_id.clone()))?;
+        .ok_or_else(|| AppError::SurveyNotFound(record.survey_id.clone()))?;
 
-    let config_json: String = sqlx::Row::try_get(&survey_row, "config_json")?;
-    let config: SurveyConfig = serde_json::from_str(&config_json)
-        .map_err(|e| AppError::Db(format!("Повреждённая конфигурация: {}", e)))?;
-
-    // 3. Распарсить суждения
-    let response: serde_json::Value = serde_json::from_str(&raw_json)
-        .map_err(|e| AppError::InvalidResponse(format!("Невалидный JSON ответа: {}", e)))?;
-
-    let method_id: String = response
-        .get("method_id")
-        .and_then(|v| v.as_str())
-        .ok_or_else(|| AppError::InvalidResponse("Нет method_id в ответе".into()))?
-        .to_string();
-
-    let judgments: Judgments = serde_json::from_value(
-        response
-            .get("judgments")
-            .cloned()
-            .ok_or_else(|| AppError::InvalidResponse("Нет judgments в ответе".into()))?,
-    )
-    .map_err(|e| AppError::InvalidResponse(format!("Невалидные суждения: {}", e)))?;
-
-    // 4. Получить методику из реестра
     let method = registry
-        .get(&method_id)
-        .ok_or_else(|| AppError::UnknownMethod(method_id.clone()))?;
+        .get(&survey.method_id)
+        .ok_or_else(|| AppError::UnknownMethod(survey.method_id.clone()))?;
 
-    // 5. Вычислить
+    if let (Some(json), Some(version)) = (&record.computed_json, &record.method_version) {
+        if version == method.version() {
+            if let Ok(cached) = serde_json::from_str::<MethodResult>(json) {
+                return Ok(cached);
+            }
+        }
+    }
+
+    compute_and_cache(pool, registry, &record, &survey).await
+}
+
+/// Полный цикл: суждения → методика → контроль нормировки → кэш.
+pub async fn compute_and_cache(
+    pool: &SqlitePool,
+    registry: &MethodRegistry,
+    record: &ResponseRecord,
+    survey: &Survey,
+) -> Result<MethodResult, AppError> {
+    let method = registry
+        .get(&survey.method_id)
+        .ok_or_else(|| AppError::UnknownMethod(survey.method_id.clone()))?;
+
+    // Проводной формат → внутренние суждения
+    let wire: serde_json::Value = serde_json::from_str(&record.raw_json)
+        .map_err(|e| AppError::InvalidResponse(format!("JSON ответа повреждён: {e}")))?;
+    let judgments_value = wire
+        .get("judgments")
+        .cloned()
+        .ok_or_else(|| AppError::InvalidResponse("В ответе нет поля \"judgments\"".into()))?;
+    let judgments =
+        response_validation::parse_judgments(&survey.method_id, &judgments_value, survey)
+            .map_err(AppError::InvalidResponse)?;
+
+    // Расчёт методики
     let result = method
-        .compute(&judgments, &config.objects, &config)
+        .compute(&judgments, &survey.config.objects, &survey.config)
         .map_err(|e| AppError::Computation(e.to_string()))?;
 
-    // 6. Сохранить результат в БД (кэш)
-    let computed_json = serde_json::to_string(&result)
-        .map_err(|e| AppError::Internal(format!("Ошибка сериализации: {}", e)))?;
+    // Контроль нормировки
+    let sum: f64 = result.weights.iter().sum();
+    if (sum - 1.0).abs() > 1e-9 {
+        return Err(AppError::Computation(format!(
+            "Сумма весов после расчёта = {sum} ≠ 1"
+        )));
+    }
 
-    sqlx::query("UPDATE responses SET computed_json = ?, method_version = ? WHERE id = ?")
-        .bind(&computed_json)
-        .bind(&result.method_version)
-        .bind(response_id)
-        .execute(pool)
-        .await?;
+    // Кэш (Б3 §17): результат + версия методики
+    let computed_json = serde_json::to_string(&result)?;
+    responses::update_computed(pool, &record.id, &computed_json, method.version()).await?;
+    tracing::info!(
+        response_id = %record.id,
+        method_version = method.version(),
+        "Результат рассчитан и закэширован"
+    );
 
     Ok(result)
 }

@@ -9,6 +9,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { generateOfflineHtml, getSurvey } from "@/services/surveyService";
 import { AppError } from "@/services/tauri";
 import type { Survey } from "@/types/survey";
+import { ResponsesPanel } from "@/features/collection/components/ResponsesPanel";
 
 export function PublishPage() {
   const { id } = useParams<{ id: string }>();
@@ -120,6 +121,7 @@ export function PublishPage() {
               </CardContent>
             </Card>
           </div>
+          <ResponsesPanel surveyId={survey.id} />
         </>
       )}
     </div>

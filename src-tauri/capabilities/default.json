@@ -4,6 +4,9 @@
   "description": "Базовые разрешения главного окна",
   "windows": ["main"],
   "permissions": [
-    "core:default"
+    "core:default",
+    "dialog:default",
+    "fs:default",
+    "shell:default"
   ]
 }
