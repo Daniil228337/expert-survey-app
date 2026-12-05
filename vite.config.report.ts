@@ -8,14 +8,14 @@ export default defineConfig({
   plugins: [react(), tailwindcss(), viteSingleFile()],
   resolve: {
     alias: {
-      "@": path.resolve(__dirname, "./src"),
+      "@": path.resolve(import.meta.dirname, "./src"),
     },
   },
   build: {
     outDir: "dist-report",
     emptyOutDir: true,
     rollupOptions: {
-      input: path.resolve(__dirname, "report.html"),
+      input: path.resolve(import.meta.dirname, "report.html"),
     },
   },
 });

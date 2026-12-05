@@ -3,6 +3,7 @@ mod commands;
 mod db;
 mod domain;
 mod error;
+mod export;
 mod logging;
 mod methods;
 mod metrics;
@@ -25,7 +26,6 @@ pub fn run() {
     let _log_guard = logging::init(&dirs.logs_dir);
     tracing::info!(version = env!("CARGO_PKG_VERSION"), "Запуск приложения");
 
-    // Реестр методик (Б3 §4.4). Остальные добавятся в Этапах 3–4.
     let registry = {
         let mut registry = MethodRegistry::new();
         registry.register(Box::new(FishburneMethod::new()));
@@ -61,7 +61,9 @@ pub fn run() {
             commands::responses::list_responses,
             commands::responses::get_response,
             commands::responses::delete_response,
-            commands::analysis::analyze_response
+            commands::analysis::analyze_response,
+            commands::export::get_pdf_fonts,
+            commands::export::save_pdf_file
         ])
         .run(tauri::generate_context!())
         .expect("Ошибка запуска приложения");

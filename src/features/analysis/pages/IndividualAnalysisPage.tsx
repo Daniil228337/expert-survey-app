@@ -15,12 +15,43 @@ import { formatDateTime } from "@/lib/format";
 import { analyzeResponse } from "@/services/analysisService";
 import { AppError } from "@/services/tauri";
 import type { AnalysisView } from "@/types/analysis";
+import { Download, Loader2 } from "lucide-react";
+import {
+  generateIndividualPdf,
+  individualPdfFileName,
+} from "@/features/export/services/pdfGenerator";
+import { savePdfFile } from "@/services/exportService";
 
 export function IndividualAnalysisPage() {
   const { responseId } = useParams<{ responseId: string }>();
   const navigate = useNavigate();
   const [analysis, setAnalysis] = useState<AnalysisView | null>(null);
   const [loading, setLoading] = useState(true);
+  const [exporting, setExporting] = useState(false);
+
+  const handleExportPdf = async () => {
+    if (!analysis) return;
+    setExporting(true);
+    try {
+      const bytes = await generateIndividualPdf(analysis);
+      const path = await savePdfFile(Array.from(bytes), individualPdfFileName(analysis));
+      if (path === null) {
+        toast.info("Сохранение отменено");
+      } else {
+        toast.success("PDF сохранён", { description: path, duration: 8000 });
+      }
+    } catch (e) {
+      toast.error(
+        e instanceof AppError
+          ? e.message
+          : e instanceof Error
+            ? e.message
+            : "Не удалось сформировать PDF"
+      );
+    } finally {
+      setExporting(false);
+    }
+  };
 
   useEffect(() => {
     if (!responseId) return;
@@ -63,9 +94,19 @@ export function IndividualAnalysisPage() {
 
   return (
     <div className="mx-auto max-w-5xl space-y-4 p-6">
-      <Button variant="ghost" size="sm" onClick={() => navigate(`/surveys/${analysis.surveyId}/publish`)}>
-        <ArrowLeft size={16} /> К ответам опроса
-      </Button>
+      <div className="flex items-center justify-between gap-3">
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={() => navigate(`/surveys/${analysis.surveyId}/publish`)}
+        >
+          <ArrowLeft size={16} /> К ответам опроса
+        </Button>
+        <Button onClick={() => void handleExportPdf()} disabled={exporting}>
+          {exporting ? <Loader2 size={16} className="animate-spin" /> : <Download size={16} />}
+          Скачать PDF
+        </Button>
+      </div>
 
       <header className="space-y-2">
         <h1 className="text-2xl font-bold tracking-tight">{analysis.expertName}</h1>

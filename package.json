@@ -11,12 +11,14 @@
     "build:report": "vite build --config vite.config.report.ts && node scripts/copy-bundles.mjs",
     "build:all": "npm run build && npm run build:survey && npm run build:report",
     "preview": "vite preview",
-    "tauri": "tauri"
+    "tauri": "tauri",
+    "prepare:fonts": "node scripts/copy-fonts.mjs"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",
     "@dnd-kit/sortable": "^10.0.0",
     "@dnd-kit/utilities": "^3.2.2",
+    "@expo-google-fonts/inter": "^0.4.2",
     "@radix-ui/react-slot": "^1.5.0",
     "@tailwindcss/vite": "^4.3.5",
     "@tauri-apps/api": "^2.13.0",
@@ -26,6 +28,8 @@
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "cn": "^0.5.2",
+    "jspdf": "^4.2.1",
+    "jspdf-autotable": "^5.0.9",
     "lucide-react": "^1.86.0",
     "radix-ui": "^1.8.1",
     "react": "^19.3.1",
