@@ -12,7 +12,8 @@
     "build:all": "npm run build && npm run build:survey && npm run build:report",
     "preview": "vite preview",
     "tauri": "tauri",
-    "prepare:fonts": "node scripts/copy-fonts.mjs"
+    "prepare:fonts": "node scripts/copy-fonts.mjs",
+    "snapshot": "node scripts/export-project-tree.mjs"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",
