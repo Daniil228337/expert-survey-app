@@ -4,6 +4,7 @@ pub mod export;
 pub mod import;
 pub mod methods;
 pub mod offline;
+pub mod publish;
 pub mod responses;
 pub mod surveys;
 

@@ -1,8 +1,10 @@
 use crate::error::AppError;
 use crate::methods::registry::MethodRegistry;
+use crate::server::ServerHandle;
 use sqlx::SqlitePool;
 use std::path::PathBuf;
 use std::sync::Arc;
+use tokio::sync::Mutex;
 
 #[derive(Clone)]
 pub struct AppDirs {
@@ -12,11 +14,12 @@ pub struct AppDirs {
 }
 
 /// Состояние приложения (Б8 §6.2).
-/// Поле server появится в Этапе 2.
 pub struct AppState {
     pub db: SqlitePool,
     pub dirs: AppDirs,
     pub registry: Arc<MethodRegistry>,
+    /// Один активный сервер на приложение (Б2 §16.4).
+    pub server: Arc<Mutex<Option<ServerHandle>>>,
 }
 
 /// Папка данных приложения: %APPDATA%/expert-survey-app

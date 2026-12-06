@@ -124,3 +124,19 @@ export interface ImportResult {
   warnings: ImportFileWarning[];
   conflicts: ImportConflict[];
 }
+
+/* ── Этап 2: локальный сервер (Б2 §10) ── */
+export interface PublishInfo {
+  url: string;
+  port: number;
+  token: string;
+  localIps: string[];
+  qrSvg: string;
+}
+
+export interface ServerStatus {
+  active: boolean;
+  surveyId: string | null;
+  url: string | null;
+  port: number | null;
+}

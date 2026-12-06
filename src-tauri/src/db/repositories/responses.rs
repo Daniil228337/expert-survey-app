@@ -145,3 +145,61 @@ fn summary_from_row(row: &sqlx::sqlite::SqliteRow) -> Result<ResponseSummary, Ap
             .map(|v| v as u32),
     })
 }
+
+/// Сколько ответов у опроса (все статусы, включая replaced).
+/// Для правила статуса при остановке сервера (Б2 §3.1).
+pub async fn count_by_survey(pool: &SqlitePool, survey_id: &str) -> Result<u32, AppError> {
+    let count: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM responses WHERE survey_id = ?")
+        .bind(survey_id)
+        .fetch_one(pool)
+        .await?;
+    Ok(count as u32)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[tokio::test]
+    async fn count_counts_all_statuses() {
+        let pool = sqlx::sqlite::SqlitePoolOptions::new()
+            .max_connections(1)
+            .connect("sqlite::memory:")
+            .await
+            .expect("БД");
+        sqlx::migrate!("./migrations")
+            .run(&pool)
+            .await
+            .expect("миграции");
+        sqlx::query(
+            "INSERT INTO surveys (id, name, method_id, config_json) VALUES ('s1', 'Тест', 'fishburne', '{}')",
+        )
+        .execute(&pool)
+        .await
+        .expect("опрос");
+
+        assert_eq!(count_by_survey(&pool, "s1").await.expect("count"), 0);
+
+        let record = crate::domain::response::ResponseRecord {
+            id: "r1".into(),
+            survey_id: "s1".into(),
+            expert_name: "Тестов Т.Т.".into(),
+            mode: "server".into(),
+            config_version: 1,
+            schema_version: 1,
+            raw_json: "{}".into(),
+            computed_json: None,
+            method_version: None,
+            status: "valid".into(),
+            submitted_at: "2026-12-06T10:00:00Z".into(),
+            duration_seconds: None,
+            created_at: String::new(),
+        };
+        insert(&pool, &record).await.expect("insert");
+        assert_eq!(count_by_survey(&pool, "s1").await.expect("count"), 1);
+
+        // replaced тоже считается: ответы БЫЛИ
+        set_status(&pool, "r1", "replaced").await.expect("status");
+        assert_eq!(count_by_survey(&pool, "s1").await.expect("count"), 1);
+    }
+}

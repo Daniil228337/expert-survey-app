@@ -20,6 +20,7 @@ import { AVG_COLOR, EXPERT_COLORS } from "@/lib/palette";
 import { VERDICT_META } from "@/lib/verdict";
 import type { VerdictLevel } from "@/lib/verdict";
 import { cn } from "@/lib/utils";
+import { ServerProbe } from "@/features/collection/components/ServerProbe";
 
 const VERDICT_ICONS = { CheckCircle2, AlertTriangle, XCircle } as const;
 
@@ -261,7 +262,9 @@ export function TestPage() {
           )}
         </CardContent>
       </Card>
-
+      
+      <ServerProbe />
+      
       {/* Дизайн-система */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <Card className="animate-fade-up shadow-sm" style={{ animationDelay: "300ms" }}>

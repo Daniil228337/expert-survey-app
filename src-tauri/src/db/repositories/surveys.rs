@@ -146,6 +146,58 @@ fn survey_from_row(row: SqliteRow) -> Result<Survey, AppError> {
     })
 }
 
+/// Токен публикации (Б2 §3.4). Хранится отдельно от домена Survey.
+pub async fn get_publish_token(pool: &SqlitePool, id: &str) -> Result<Option<String>, AppError> {
+    let row = sqlx::query("SELECT publish_token FROM surveys WHERE id = ?")
+        .bind(id)
+        .fetch_optional(pool)
+        .await?;
+    match row {
+        Some(r) => Ok(r.try_get("publish_token")?),
+        None => Ok(None),
+    }
+}
+
+pub async fn set_publish_token(pool: &SqlitePool, id: &str, token: &str) -> Result<(), AppError> {
+    sqlx::query("UPDATE surveys SET publish_token = ? WHERE id = ?")
+        .bind(token)
+        .bind(id)
+        .execute(pool)
+        .await?;
+    Ok(())
+}
+
+/// Публикация: статус published, порт; published_at — момент ПЕРВОЙ публикации.
+pub async fn set_published(pool: &SqlitePool, id: &str, port: u16) -> Result<(), AppError> {
+    sqlx::query(
+        "UPDATE surveys
+         SET status = 'published', server_port = ?,
+             published_at = COALESCE(published_at, datetime('now'))
+         WHERE id = ?",
+    )
+    .bind(i64::from(port))
+    .bind(id)
+    .execute(pool)
+    .await?;
+    Ok(())
+}
+
+/// Остановка сервера. to_draft — только если ответов не было (Б2 §3.1, Журнал 2026-12-06).
+pub async fn mark_stopped(pool: &SqlitePool, id: &str, to_draft: bool) -> Result<(), AppError> {
+    if to_draft {
+        sqlx::query("UPDATE surveys SET status = 'draft', server_port = NULL WHERE id = ?")
+            .bind(id)
+            .execute(pool)
+            .await?;
+    } else {
+        sqlx::query("UPDATE surveys SET server_port = NULL WHERE id = ?")
+            .bind(id)
+            .execute(pool)
+            .await?;
+    }
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

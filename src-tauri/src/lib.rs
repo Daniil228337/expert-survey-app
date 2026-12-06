@@ -9,6 +9,7 @@ mod methods;
 mod metrics;
 mod pipeline;
 mod publish;
+mod server;
 mod state;
 mod validation;
 
@@ -22,7 +23,6 @@ pub fn run() {
     let dirs = state::resolve_dirs().expect("Не удалось определить папку данных");
     std::fs::create_dir_all(&dirs.data_dir).expect("Не удалось создать папку данных");
     std::fs::create_dir_all(&dirs.logs_dir).expect("Не удалось создать папку логов");
-
     let _log_guard = logging::init(&dirs.logs_dir);
     tracing::info!(version = env!("CARGO_PKG_VERSION"), "Запуск приложения");
 
@@ -38,7 +38,12 @@ pub fn run() {
         .plugin(tauri_plugin_shell::init())
         .setup(move |app| {
             let db = tauri::async_runtime::block_on(db::init_db(&dirs))?;
-            app.manage(state::AppState { db, dirs, registry });
+            app.manage(state::AppState {
+                db,
+                dirs,
+                registry,
+                server: Arc::new(tokio::sync::Mutex::new(None)),
+            });
             tracing::info!("Состояние приложения инициализировано");
             Ok(())
         })
@@ -63,8 +68,22 @@ pub fn run() {
             commands::responses::delete_response,
             commands::analysis::analyze_response,
             commands::export::get_pdf_fonts,
-            commands::export::save_pdf_file
+            commands::export::save_pdf_file,
+            commands::publish::publish_to_server,
+            commands::publish::unpublish,
+            commands::publish::get_server_status
         ])
-        .run(tauri::generate_context!())
-        .expect("Ошибка запуска приложения");
+        .build(tauri::generate_context!())
+        .expect("Ошибка запуска приложения")
+        .run(|app, event| {
+            // Graceful shutdown при выходе: порт не должен остаться занятым.
+            if let tauri::RunEvent::Exit = event {
+                let server = app.state::<state::AppState>().server.clone();
+                tauri::async_runtime::block_on(async move {
+                    if let Some(handle) = server.lock().await.take() {
+                        handle.stop().await;
+                    }
+                });
+            }
+        });
 }
